@@ -1,0 +1,33 @@
+{
+  "name": "vote-assist",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.25.0",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "prepare": "wxt prepare",
+    "dev": "wxt",
+    "build": "wxt build",
+    "zip": "node scripts/package-release.mjs",
+    "lint": "eslint .",
+    "typecheck": "wxt prepare && tsc --noEmit",
+    "test:unit": "vitest run --passWithNoTests",
+    "test:e2e": "playwright test",
+    "check": "pnpm lint && pnpm typecheck && pnpm test:unit && pnpm build && node scripts/audit-manifest.mjs"
+  },
+  "devDependencies": {
+    "wxt": "0.21.5",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2",
+    "@playwright/test": "1.65.2",
+    "eslint": "10.16.0",
+    "@eslint/js": "10.0.1",
+    "typescript-eslint": "8.75.0",
+    "prettier": "3.10.2",
+    "happy-dom": "21.0.4",
+    "@types/node": "24.19.4"
+  }
+}
