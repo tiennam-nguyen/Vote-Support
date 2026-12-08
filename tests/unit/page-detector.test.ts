@@ -23,3 +23,17 @@ test('conflicting explicit states fail closed', () => {
   );
   expect(detectPageState(d).state).toBe('PAGE_UNKNOWN');
 });
+import { findTargetVoteButton } from '../../src/content/vote-detector';
+test('only exact, single, enabled target is actionable', () => {
+  expect(findTargetVoteButton(fixture('ready'))?.textContent).toBe('BÌNH CHỌN');
+  for (const name of [
+    'wrong-submission',
+    'waiting',
+    'changed-dom',
+    'captcha-visible',
+  ])
+    expect(findTargetVoteButton(fixture(name))).toBeNull();
+  const d = fixture('ready');
+  d.querySelector('main')!.append(d.querySelector('button')!.cloneNode(true));
+  expect(findTargetVoteButton(d)).toBeNull();
+});
