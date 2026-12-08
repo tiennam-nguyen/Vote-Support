@@ -9,6 +9,7 @@ export interface PreviousObservation {
 export function detectVoteResult(
   doc: Document,
   previous: PreviousObservation,
+  automaticSuccessVerified = true,
 ): VoteResultObservation {
   const target = assertTargetPage(doc, campaign.projectUrl);
   if (!target.ok || !previous.attempted) return 'unknown';
@@ -17,6 +18,7 @@ export function detectVoteResult(
   const marker = results[0];
   if (marker?.getAttribute('data-result') === 'rejected') return 'rejected';
   if (
+    automaticSuccessVerified &&
     !previous.hadSuccess &&
     marker?.getAttribute('data-result') === 'success' &&
     marker.getAttribute('role') === 'status' &&

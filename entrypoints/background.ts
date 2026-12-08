@@ -32,5 +32,21 @@ export default defineBackground(() => {
   browser.alarms.onAlarm.addListener((alarm) => {
     if (alarm.name === ALARM_NAME) reconcile();
   });
+  browser.runtime.onMessage.addListener((raw, sender) => {
+    if (sender.id !== browser.runtime.id) return Promise.resolve(null);
+    const ui =
+      [
+        browser.runtime.getURL('/popup.html'),
+        browser.runtime.getURL('/options.html'),
+      ].includes(sender.url ?? '') && !sender.tab;
+    return coordinator
+      .handleMessage(raw, {
+        kind: ui ? 'ui' : 'content',
+        url: sender.url ?? '',
+        tabId: sender.tab?.id,
+        frameId: sender.frameId,
+      })
+      .catch(() => null);
+  });
   reconcile();
 });

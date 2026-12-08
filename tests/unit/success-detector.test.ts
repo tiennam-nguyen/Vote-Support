@@ -50,3 +50,20 @@ test('local confirmation only after attempted unknown result in exact context', 
   );
   expect(canConfirmFallback(fixture('waiting'), true, 'unknown')).toBe(false);
 });
+
+test('unverified automatic success stays unknown while rejection remains rejection', () => {
+  expect(
+    detectVoteResult(
+      fixture('success'),
+      { attempted: true, hadSuccess: false },
+      false,
+    ),
+  ).toBe('unknown');
+  expect(
+    detectVoteResult(
+      fixture('rejected'),
+      { attempted: true, hadSuccess: false },
+      false,
+    ),
+  ).toBe('rejected');
+});
