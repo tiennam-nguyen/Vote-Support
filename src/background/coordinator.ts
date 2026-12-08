@@ -55,11 +55,16 @@ export class Coordinator {
       )
         return null;
       let state = await this.repo.load();
+      if (isCampaignClosed(now, state.campaignEndAt)) {
+        await this.reconcile(now);
+        state = await this.repo.load();
+      }
       if (message.kind === 'CONTENT_READY') {
         if (
           state.enabled &&
           this.config.productionContractVerified &&
           !state.activeCycleId &&
+          (state.nextEligibleAt === null || now >= state.nextEligibleAt) &&
           state.lastKnownPageState !== 'CLOSED' &&
           !isCampaignClosed(now, state.campaignEndAt)
         ) {
@@ -68,6 +73,8 @@ export class Coordinator {
             s.cycleTabId = sender.tabId!;
             s.managedTab = false;
             s.lastKnownPageState = 'PAGE_LOADING';
+            s.trustedIntentAt = null;
+            s.unknownResult = false;
           });
         }
         return {
@@ -176,6 +183,13 @@ export class Coordinator {
       return { ok: true };
     });
   }
+  private async notify(tabId: number, message: Message): Promise<void> {
+    try {
+      await this.api.notify?.(tabId, message);
+    } catch {
+      /* Closed/unloaded receivers are handled by a later handshake or explicit open. */
+    }
+  }
   private async handleUi(message: Message, now: number): Promise<unknown> {
     const before = await this.repo.load();
     if (message.kind === 'GET_SUMMARY')
@@ -215,7 +229,7 @@ export class Coordinator {
         before.cycleTabId !== null &&
         before.activeCycleId
       )
-        await this.api.notify?.(before.cycleTabId, {
+        await this.notify(before.cycleTabId, {
           kind: 'CLEAR_GUIDANCE',
           schemaVersion: 1,
           cycleId: before.activeCycleId,
@@ -226,39 +240,69 @@ export class Coordinator {
     if (message.kind === 'OPEN_PAGE') {
       const tab = await this.api.tabs.openOrReuse();
       let s = await this.repo.load();
-      if (
+      const canInspect =
         s.enabled &&
         this.config.productionContractVerified &&
-        !s.activeCycleId &&
         s.lastKnownPageState !== 'CLOSED' &&
-        !isCampaignClosed(now, s.campaignEndAt)
+        !isCampaignClosed(now, s.campaignEndAt) &&
+        (s.nextEligibleAt === null || now >= s.nextEligibleAt);
+      if (
+        canInspect &&
+        (!s.activeCycleId ||
+          s.cycleTabId !== tab.id ||
+          s.lastKnownPageState === 'PAGE_UNKNOWN')
       ) {
+        if (s.activeCycleId && s.cycleTabId !== null)
+          await this.notify(s.cycleTabId, {
+            kind: 'CLEAR_GUIDANCE',
+            schemaVersion: 1,
+            cycleId: s.activeCycleId,
+          });
         s = await this.repo.update((state) => {
           state.activeCycleId = this.api.id();
           state.cycleTabId = tab.id;
           state.managedTab = tab.managed;
           state.lastKnownPageState = 'PAGE_LOADING';
+          state.trustedIntentAt = null;
+          state.unknownResult = false;
+          state.lastOpenedAt = now;
         });
       }
-      if (s.activeCycleId && s.cycleTabId === tab.id)
-        await this.api.notify?.(tab.id, {
+      if (
+        canInspect &&
+        s.activeCycleId &&
+        s.cycleTabId === tab.id &&
+        s.lastKnownPageState !== 'VERIFYING'
+      )
+        await this.notify(tab.id, {
           kind: 'INSPECT_NOW',
           schemaVersion: 1,
           cycleId: s.activeCycleId,
         });
+      await this.reconcile(now);
       return { ok: true };
     }
     return null;
   }
   private async reconcile(now: number): Promise<void> {
-    const decision = scheduleDecision(await this.repo.load(), now);
+    const before = await this.repo.load();
+    const decision = scheduleDecision(before, now);
     await this.api.alarms.clear(ALARM_NAME);
-    if (decision.kind === 'closed')
+    if (decision.kind === 'closed') {
       await this.repo.update((s) => {
         s.lastKnownPageState = 'CLOSED';
         s.activeCycleId = null;
+        s.cycleTabId = null;
         s.trustedIntentAt = null;
+        s.unknownResult = false;
       });
+      if (before.activeCycleId && before.cycleTabId !== null)
+        await this.notify(before.cycleTabId, {
+          kind: 'CLEAR_GUIDANCE',
+          schemaVersion: 1,
+          cycleId: before.activeCycleId,
+        });
+    }
     if (decision.kind === 'alarm')
       await this.api.alarms.set(ALARM_NAME, decision.when);
     if (
@@ -267,7 +311,7 @@ export class Coordinator {
     ) {
       try {
         const tab = await this.api.tabs.openOrReuse();
-        await this.repo.update((s) => {
+        const owner = await this.repo.update((s) => {
           s.cycleTabId = tab.id;
           s.managedTab = tab.managed;
           s.lastOpenedAt = now;
@@ -276,6 +320,11 @@ export class Coordinator {
             event: 'page_opened',
             cycleId: s.activeCycleId!,
           });
+        });
+        await this.notify(tab.id, {
+          kind: 'INSPECT_NOW',
+          schemaVersion: 1,
+          cycleId: owner.activeCycleId!,
         });
       } catch {
         await this.repo.update((s) => {
@@ -287,6 +336,9 @@ export class Coordinator {
           });
         });
       }
+      const active = await this.repo.load();
+      if (active.campaignEndAt !== null)
+        await this.api.alarms.set(ALARM_NAME, Date.parse(active.campaignEndAt));
     }
     await setBadgeForState(await this.repo.load(), this.api.badge);
   }

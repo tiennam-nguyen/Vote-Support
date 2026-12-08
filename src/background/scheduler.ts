@@ -12,17 +12,22 @@ export function scheduleDecision(
     isCampaignClosed(now, s.campaignEndAt)
   )
     return { kind: 'closed' };
+  if (!s.enabled) return { kind: 'idle' };
+  const deadline =
+    s.campaignEndAt === null ? null : Date.parse(s.campaignEndAt);
   if (
-    !s.enabled ||
-    !s.autoOpenEnabled ||
-    s.campaignEndAt === null ||
-    s.votingIntervalMs === null ||
     s.activeCycleId !== null ||
+    !s.autoOpenEnabled ||
+    s.votingIntervalMs === null ||
     ['NOT_YET_ELIGIBLE', 'PAGE_UNKNOWN'].includes(s.lastKnownPageState ?? '')
-  )
-    return { kind: 'idle' };
+  ) {
+    return deadline === null
+      ? { kind: 'idle' }
+      : { kind: 'alarm', when: deadline };
+  }
+  if (deadline === null) return { kind: 'idle' };
   const dueAt = Math.max(s.nextEligibleAt ?? now, s.retryNotBefore ?? 0);
   return dueAt <= now
     ? { kind: 'due' }
-    : { kind: 'alarm', when: Math.min(dueAt, Date.parse(s.campaignEndAt)) };
+    : { kind: 'alarm', when: Math.min(dueAt, deadline) };
 }

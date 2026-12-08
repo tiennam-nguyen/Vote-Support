@@ -1,3 +1,4 @@
+import { isVisible } from './visibility';
 import { campaign } from '../campaign/config';
 import { assertTargetPage } from './target-guard';
 import { detectPageState } from './page-detector';
@@ -20,6 +21,8 @@ export function detectVoteResult(
   if (
     automaticSuccessVerified &&
     !previous.hadSuccess &&
+    marker instanceof HTMLElement &&
+    isVisible(marker) &&
     marker?.getAttribute('data-result') === 'success' &&
     marker.getAttribute('role') === 'status' &&
     marker.textContent?.trim() === 'Bình chọn thành công' &&

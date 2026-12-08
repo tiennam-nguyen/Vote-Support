@@ -14,6 +14,19 @@ export function detectPageState(
   const markers = target.component.querySelectorAll('[data-state]');
   if (markers.length !== 1) return { state: 'PAGE_UNKNOWN' };
   const phase = markers[0]?.getAttribute('data-state');
+  const results =
+    target.component.querySelectorAll<HTMLElement>('[data-result]');
+  if (phase === 'success') {
+    const result = results[0];
+    if (
+      results.length !== 1 ||
+      result?.dataset.result !== 'success' ||
+      result.getAttribute('role') !== 'status' ||
+      result.textContent?.trim() !== 'Bình chọn thành công' ||
+      !isVisible(result)
+    )
+      return { state: 'PAGE_UNKNOWN' };
+  } else if (results.length > 0) return { state: 'PAGE_UNKNOWN' };
   const states: Record<string, PageState> = {
     login: 'LOGIN_REQUIRED',
     waiting: 'NOT_YET_ELIGIBLE',

@@ -76,8 +76,8 @@ export function startController(o: ControllerOptions) {
       if (!o.contractVerified || !target.ok) {
         clear();
         lastSignature = '';
-        await send({ ...scoped, kind: 'PAGE_OBSERVED', state: 'PAGE_UNKNOWN' });
-        return;
+        void send({ ...scoped, kind: 'PAGE_OBSERVED', state: 'PAGE_UNKNOWN' });
+        return messages.then(() => {});
       }
       const observation = detectPageState(o.doc, o.url());
       const result = attempted
@@ -90,12 +90,12 @@ export function startController(o: ControllerOptions) {
       if (attempted && !settled && result === 'rejected') {
         settled = true;
         clear();
-        await send({
+        void send({
           ...scoped,
           kind: 'VOTE_RESULT_OBSERVED',
           result: 'rejected',
         });
-        return;
+        return messages.then(() => {});
       }
       if (
         attempted &&
@@ -105,19 +105,21 @@ export function startController(o: ControllerOptions) {
       ) {
         settled = true;
         clear();
-        await send({
+        void send({
           ...scoped,
           kind: 'VOTE_RESULT_OBSERVED',
           result: 'success',
         });
-        return;
+        return messages.then(() => {});
       }
       const current =
         attempted &&
         !settled &&
         ['READY_TO_VOTE', 'SUCCESS'].includes(observation.state)
           ? 'VERIFYING'
-          : observation.state;
+          : observation.state === 'SUCCESS' && !attempted
+            ? 'PAGE_UNKNOWN'
+            : observation.state;
       const nextAnchor =
         current === 'CAPTCHA_REQUIRED'
           ? detectTurnstile(o.doc).anchor
@@ -131,7 +133,7 @@ export function startController(o: ControllerOptions) {
         anchor = nextAnchor;
         if (current !== 'PAGE_UNKNOWN' && nextAnchor)
           overlay = showGuidance(current, nextAnchor);
-        await send({ ...scoped, kind: 'PAGE_OBSERVED', state: current });
+        void send({ ...scoped, kind: 'PAGE_OBSERVED', state: current });
         if (current === 'READY_TO_VOTE' && nextAnchor) {
           detach = attachTrustedVoteIntent(nextAnchor, () => {
             if (attempted || stopped || !assertTargetPage(o.doc, o.url()).ok)
@@ -157,7 +159,7 @@ export function startController(o: ControllerOptions) {
           o.automaticSuccessVerified ? result : 'unknown',
         )
       ) {
-        await send({
+        void send({
           ...scoped,
           kind: 'VOTE_RESULT_OBSERVED',
           result: 'unknown',
@@ -201,6 +203,7 @@ export function startController(o: ControllerOptions) {
     } finally {
       observe();
     }
+    return messages.then(() => {});
   }
   observe();
   return { inspect, dispose };
