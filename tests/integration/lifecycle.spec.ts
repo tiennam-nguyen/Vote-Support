@@ -1,8 +1,9 @@
+import type { BrowserContext } from '@playwright/test';
 import { test, expect } from '../helpers/extension-context';
 import { TARGET_URL } from '../helpers/fixture-router';
 
 async function enableAndWaitTarget(
-  context: Parameters<Parameters<typeof test>[1]>[0]['context'],
+  context: BrowserContext,
   extensionId: string,
 ) {
   const popup = await context.newPage();
