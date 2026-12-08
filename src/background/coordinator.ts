@@ -1,13 +1,14 @@
 import { campaign } from '../campaign/config';
 import type { CampaignConfig } from '../campaign/types';
 import type { StateRepository } from '../storage/repository';
-import { appendDiagnostic } from '../storage/diagnostics';
+import { appendDiagnostic, serializeDiagnostics } from '../storage/diagnostics';
 import { computeNextEligibleAt, isCampaignClosed } from '../domain/timing';
 import { transition } from '../domain/state-machine';
 import {
   validateMessage,
   type Sender,
   type ContentSession,
+  type Message,
 } from '../protocol/messages';
 import { beginDueCycle } from './cycle-manager';
 import { ALARM_NAME, scheduleDecision } from './scheduler';
@@ -20,6 +21,7 @@ export interface BackgroundAdapters {
   tabs: { openOrReuse(): Promise<{ id: number; managed: boolean }> };
   badge(text: string): Promise<unknown>;
   id(): string;
+  notify?(tabId: number, message: Message): Promise<unknown>;
 }
 export class Coordinator {
   private queue: Promise<unknown> = Promise.resolve();
@@ -43,6 +45,7 @@ export class Coordinator {
   ): Promise<unknown> {
     return this.serialize(async () => {
       const message = validateMessage(raw);
+      if (message && sender.kind === 'ui') return this.handleUi(message, now);
       if (
         !message ||
         sender.kind !== 'content' ||
@@ -172,6 +175,80 @@ export class Coordinator {
       await this.reconcile(now);
       return { ok: true };
     });
+  }
+  private async handleUi(message: Message, now: number): Promise<unknown> {
+    const before = await this.repo.load();
+    if (message.kind === 'GET_SUMMARY')
+      return {
+        enabled: before.enabled,
+        autoOpenEnabled: before.autoOpenEnabled,
+        pageState: before.lastKnownPageState,
+        nextEligibleAt: before.nextEligibleAt,
+        timingVerified:
+          before.votingIntervalMs !== null && before.campaignEndAt !== null,
+        productionVerified: this.config.productionContractVerified,
+        diagnosticCount: before.diagnostics.length,
+      };
+    if (message.kind === 'EXPORT_DIAGNOSTICS')
+      return { json: serializeDiagnostics(before.diagnostics) };
+    if (message.kind === 'CLEAR_DIAGNOSTICS') {
+      await this.repo.update((s) => {
+        s.diagnostics = [];
+      });
+      return { ok: true };
+    }
+    if (message.kind === 'SET_ENABLED' || message.kind === 'SET_AUTO_OPEN') {
+      await this.repo.update((s) => {
+        if (message.kind === 'SET_ENABLED') {
+          s.enabled = message.value;
+          if (!message.value) {
+            s.activeCycleId = null;
+            s.cycleTabId = null;
+            s.trustedIntentAt = null;
+            s.unknownResult = false;
+          }
+        } else s.autoOpenEnabled = message.value;
+      });
+      if (
+        message.kind === 'SET_ENABLED' &&
+        !message.value &&
+        before.cycleTabId !== null &&
+        before.activeCycleId
+      )
+        await this.api.notify?.(before.cycleTabId, {
+          kind: 'CLEAR_GUIDANCE',
+          schemaVersion: 1,
+          cycleId: before.activeCycleId,
+        });
+      await this.reconcile(now);
+      return { ok: true };
+    }
+    if (message.kind === 'OPEN_PAGE') {
+      const tab = await this.api.tabs.openOrReuse();
+      let s = await this.repo.load();
+      if (
+        s.enabled &&
+        this.config.productionContractVerified &&
+        !s.activeCycleId &&
+        s.lastKnownPageState !== 'CLOSED' &&
+        !isCampaignClosed(now, s.campaignEndAt)
+      ) {
+        s = await this.repo.update((state) => {
+          state.activeCycleId = this.api.id();
+          state.cycleTabId = tab.id;
+          state.managedTab = tab.managed;
+          state.lastKnownPageState = 'PAGE_LOADING';
+        });
+      }
+      if (s.activeCycleId && s.cycleTabId === tab.id)
+        await this.api.notify?.(tab.id, {
+          kind: 'INSPECT_NOW',
+          schemaVersion: 1,
+          cycleId: s.activeCycleId,
+        });
+      return { ok: true };
+    }
+    return null;
   }
   private async reconcile(now: number): Promise<void> {
     const decision = scheduleDecision(await this.repo.load(), now);

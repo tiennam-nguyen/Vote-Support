@@ -23,6 +23,8 @@ export default defineBackground(() => {
     tabs: { openOrReuse: () => openOrReuseTargetTab(browser.tabs) },
     badge: (text) => browser.action.setBadgeText({ text }),
     id: () => crypto.randomUUID(),
+    notify: (tabId, message) =>
+      browser.tabs.sendMessage(tabId, message).catch(() => null),
   });
   const reconcile = () => {
     void coordinator.reconcileSchedule().catch(() => {});
@@ -34,11 +36,10 @@ export default defineBackground(() => {
   });
   browser.runtime.onMessage.addListener((raw, sender) => {
     if (sender.id !== browser.runtime.id) return Promise.resolve(null);
-    const ui =
-      [
-        browser.runtime.getURL('/popup.html'),
-        browser.runtime.getURL('/options.html'),
-      ].includes(sender.url ?? '') && !sender.tab;
+    const ui = [
+      browser.runtime.getURL('/popup.html'),
+      browser.runtime.getURL('/options.html'),
+    ].includes(sender.url ?? '');
     return coordinator
       .handleMessage(raw, {
         kind: ui ? 'ui' : 'content',

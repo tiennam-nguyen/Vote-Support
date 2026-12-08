@@ -1,1 +1,29 @@
-<!doctype html><html lang="vi"><head><meta charset="UTF-8"><title>Vote Assist</title></head><body><main id="app">Thủy Đình Rối Số Vote Assist</main><script type="module" src="./main.ts"></script></body></html>
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Vote Assist</title>
+  </head>
+  <body>
+    <main>
+      <p class="eyebrow">HỖ TRỢ BÌNH CHỌN THỦ CÔNG</p>
+      <h1>Thủy Đình Rối Số</h1>
+      <ul class="disclosure">
+        <li>Không lưu mật khẩu</li>
+        <li>Không gửi cookie ra ngoài</li>
+        <li>Không tự vượt CAPTCHA</li>
+        <li>Bạn vẫn tự xác nhận lượt bình chọn cuối cùng</li>
+      </ul>
+      <p id="state" role="status"></p>
+      <p id="schedule"></p>
+      <p id="contract"></p>
+      <div class="actions">
+        <button id="toggle" type="button" disabled>Bật hỗ trợ bình chọn</button
+        ><button id="open" type="button">Mở trang</button>
+      </div>
+      <a href="options.html" target="_blank">Cài đặt và diagnostics</a>
+      <p id="error" role="alert"></p>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

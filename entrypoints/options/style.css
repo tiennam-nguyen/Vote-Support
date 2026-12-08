@@ -1,1 +1,40 @@
-body { font: 16px system-ui; margin: 24px; }
+body {
+  margin: 0;
+  background: #f6f9fc;
+  color: #142c49;
+  font: 16px/1.6 system-ui;
+}
+main {
+  max-width: 720px;
+  padding: 40px 24px;
+  margin: auto;
+}
+h1 {
+  font-size: 30px;
+}
+h2 {
+  margin-top: 36px;
+}
+button,
+#download {
+  padding: 10px 14px;
+  border: 1px solid #176eb0;
+  border-radius: 6px;
+  margin: 8px 8px 8px 0;
+  color: #145484;
+  background: white;
+  cursor: pointer;
+  font: inherit;
+}
+input {
+  width: 18px;
+  height: 18px;
+  vertical-align: middle;
+}
+:focus-visible {
+  outline: 3px solid #ed9d26;
+  outline-offset: 3px;
+}
+#error {
+  color: #9b2424;
+}
