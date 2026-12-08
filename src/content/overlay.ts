@@ -1,7 +1,9 @@
 import type { PageState } from '../domain/page-state';
+
 export interface OverlayHandle {
   remove(): void;
 }
+
 const labels: Partial<Record<PageState, string>> = {
   READY_TO_VOTE: 'Sẵn sàng bình chọn — bạn tự bấm BÌNH CHỌN.',
   CAPTCHA_REQUIRED: 'Xác minh tại đây để tiếp tục.',
@@ -12,6 +14,7 @@ const labels: Partial<Record<PageState, string>> = {
   SUCCESS: 'Đã ghi nhận thành công.',
   CLOSED: 'Cổng bình chọn đã đóng.',
 };
+
 export function showGuidance(
   kind: PageState,
   anchor: HTMLElement,
@@ -20,11 +23,19 @@ export function showGuidance(
   const overlay = doc.createElement('aside');
   overlay.dataset.voteAssistOverlay = '';
   overlay.setAttribute('role', 'status');
-  overlay.textContent = labels[kind] ?? 'Vui lòng kiểm tra website.';
+  overlay.textContent =
+    kind === 'READY_TO_VOTE' && anchor.id === 'btn-confirm-vote'
+      ? 'Sẵn sàng bình chọn — bạn tự bấm XÁC NHẬN BÌNH CHỌN.'
+      : (labels[kind] ?? 'Vui lòng kiểm tra website.');
   overlay.style.cssText =
     'display:block;position:static;pointer-events:none;padding:12px;margin:12px 0;background:#edf6ff;color:#142c49;border:2px solid #176eb0;border-radius:8px;font:16px system-ui';
   // A normal-flow sibling cannot obscure the website control.
-  anchor.insertAdjacentElement('beforebegin', overlay);
+  const modalFooter = anchor.closest<HTMLElement>('.svthm-modal-footer');
+  if (modalFooter) {
+    modalFooter.insertAdjacentElement('beforebegin', overlay);
+  } else {
+    anchor.insertAdjacentElement('beforebegin', overlay);
+  }
   const oldOutline = anchor.style.outline,
     oldOffset = anchor.style.outlineOffset;
   anchor.style.outline = '3px solid #176eb0';

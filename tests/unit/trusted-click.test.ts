@@ -4,10 +4,11 @@ import {
   attachTrustedVoteIntent,
   classifyVoteIntent,
 } from '../../src/content/trusted-click';
+
 test('untrusted event never counts; real trust predicate produces VERIFYING', () => {
-  const d = fixture('ready');
+  const d = fixture('modal-ready');
   let count = 0;
-  const button = d.querySelector('button')!;
+  const button = d.querySelector<HTMLElement>('#btn-confirm-vote')!;
   const detach = attachTrustedVoteIntent(button, () => {
     count++;
   });
@@ -17,22 +18,28 @@ test('untrusted event never counts; real trust predicate produces VERIFYING', ()
   expect(classifyVoteIntent({ isTrusted: false })).toBeNull();
   detach();
 });
-test('wrong submission listener never attaches', () => {
-  const d = fixture('wrong-submission');
-  let count = 0;
-  const button = d.querySelector('button')!;
-  attachTrustedVoteIntent(button, () => {
-    count++;
-  });
-  button.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-  expect(count).toBe(0);
+
+test('Stage 1 vote button and wrong submission listener never attach intent', () => {
+  for (const name of ['ready', 'wrong-submission', 'modal-wrong-project']) {
+    const d = fixture(name);
+    let count = 0;
+    const button = d.querySelector<HTMLElement>(
+      '#btn-confirm-vote, button.vote_article_button',
+    )!;
+    attachTrustedVoteIntent(button, () => {
+      count++;
+    });
+    button.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(count).toBe(0);
+  }
 });
-test('stale button rechecked at intent boundary', () => {
-  const d = fixture('ready');
-  const button = d.querySelector('button')!;
+
+test('stale confirmation button rechecked at intent boundary', () => {
+  const d = fixture('modal-ready');
+  const button = d.querySelector<HTMLElement>('#btn-confirm-vote')!;
   attachTrustedVoteIntent(button, () => {
     throw new Error('Must not run');
   });
-  d.querySelector('main')!.dataset.submissionId = '9999';
+  d.querySelector('.svthm-modal-project-name')!.textContent = 'Dự án: Khác';
   button.dispatchEvent(new MouseEvent('click', { bubbles: true }));
 });

@@ -1,11 +1,12 @@
-import { assertTargetPage } from './target-guard';
+import { assertTargetPage, findVisibleSuccessModal } from './target-guard';
 import { detectPageState } from './page-detector';
 import { detectTurnstile } from './turnstile-detector';
-import { findTargetVoteButton } from './vote-detector';
+import { findFinalVoteButton, findTargetVoteButton } from './vote-detector';
 import { attachTrustedVoteIntent } from './trusted-click';
 import { detectVoteResult, canConfirmFallback } from './success-detector';
 import { showGuidance, type OverlayHandle } from './overlay';
 import type { Message } from '../protocol/messages';
+
 export interface ControllerOptions {
   doc: Document;
   url: () => string;
@@ -14,6 +15,7 @@ export interface ControllerOptions {
   automaticSuccessVerified: boolean;
   send(message: Message): Promise<unknown>;
 }
+
 export function startController(o: ControllerOptions) {
   let stopped = false,
     attempted = false,
@@ -28,6 +30,7 @@ export function startController(o: ControllerOptions) {
   let timer: ReturnType<typeof setTimeout> | undefined,
     resultTimer: ReturnType<typeof setTimeout> | undefined;
   let messages: Promise<unknown> = Promise.resolve();
+
   const send = (message: Message) => {
     messages = messages
       .then(() => o.send(message))
@@ -36,6 +39,7 @@ export function startController(o: ControllerOptions) {
       });
     return messages;
   };
+
   const scoped = { schemaVersion: 1 as const, cycleId: o.cycleId };
   const clear = () => {
     detach();
@@ -46,21 +50,25 @@ export function startController(o: ControllerOptions) {
     fallback = null;
     anchor = null;
   };
+
   const observer = new MutationObserver(() => {
     clearTimeout(timer);
     timer = setTimeout(() => {
       void inspect();
     }, 100);
   });
+
   function observe() {
-    if (!stopped)
+    if (!stopped) {
       observer.observe(o.doc.documentElement, {
         childList: true,
         subtree: true,
         attributes: true,
         characterData: true,
       });
+    }
   }
+
   function dispose() {
     stopped = true;
     observer.disconnect();
@@ -68,6 +76,7 @@ export function startController(o: ControllerOptions) {
     clearTimeout(resultTimer);
     clear();
   }
+
   async function inspect() {
     if (stopped) return;
     observer.disconnect();
@@ -124,22 +133,32 @@ export function startController(o: ControllerOptions) {
         current === 'CAPTCHA_REQUIRED'
           ? detectTurnstile(o.doc).anchor
           : current === 'READY_TO_VOTE'
-            ? findTargetVoteButton(o.doc)
+            ? findTargetVoteButton(o.doc, o.url())
             : target.component;
       const signature = current + ':' + String(unknownReady);
       if (signature !== lastSignature || nextAnchor !== anchor) {
         clear();
         lastSignature = signature;
         anchor = nextAnchor;
-        if (current !== 'PAGE_UNKNOWN' && nextAnchor)
+        if (
+          current !== 'PAGE_UNKNOWN' &&
+          current !== 'PAGE_LOADING' &&
+          nextAnchor
+        ) {
           overlay = showGuidance(current, nextAnchor);
+        }
         void send({ ...scoped, kind: 'PAGE_OBSERVED', state: current });
-        if (current === 'READY_TO_VOTE' && nextAnchor) {
+        if (
+          current === 'READY_TO_VOTE' &&
+          nextAnchor &&
+          findFinalVoteButton(o.doc, o.url()) === nextAnchor
+        ) {
           detach = attachTrustedVoteIntent(nextAnchor, () => {
-            if (attempted || stopped || !assertTargetPage(o.doc, o.url()).ok)
+            if (attempted || stopped || !assertTargetPage(o.doc, o.url()).ok) {
               return;
+            }
             attempted = true;
-            hadSuccess = !!o.doc.querySelector('[data-result="success"]');
+            hadSuccess = findVisibleSuccessModal(o.doc) !== null;
             void send({ ...scoped, kind: 'TRUSTED_VOTE_INTENT' });
             resultTimer = setTimeout(() => {
               unknownReady = true;
@@ -167,14 +186,19 @@ export function startController(o: ControllerOptions) {
         if (!fallback) {
           fallback = o.doc.createElement('div');
           fallback.dataset.voteAssistFallback = '';
+          fallback.style.cssText =
+            'display:block;padding:12px;margin:12px 0;background:#fff8e6;color:#3d2b00;border:2px solid #c77c00;border-radius:8px;font:15px system-ui';
           const button = o.doc.createElement('button');
           button.type = 'button';
           button.textContent = 'Trang đã báo bình chọn thành công';
+          button.style.cssText =
+            'margin-top:8px;padding:8px 14px;background:#176eb0;color:#fff;border:none;border-radius:6px;font:600 14px system-ui;cursor:pointer';
           const note = o.doc.createElement('p');
+          note.style.margin = '0';
           note.textContent =
             'Chỉ ghi nhận cục bộ sau khi bạn thấy website báo thành công.';
           fallback.append(note, button);
-          target.component.insertAdjacentElement('afterend', fallback);
+          target.component.insertAdjacentElement('beforebegin', fallback);
           button.addEventListener('click', (event) => {
             if (
               !event.isTrusted ||
@@ -189,8 +213,9 @@ export function startController(o: ControllerOptions) {
                   o.automaticSuccessVerified,
                 ),
               )
-            )
+            ) {
               return;
+            }
             settled = true;
             void send({ ...scoped, kind: 'FALLBACK_SUCCESS_CONFIRMED' });
             dispose();
@@ -205,6 +230,7 @@ export function startController(o: ControllerOptions) {
     }
     return messages.then(() => {});
   }
+
   observe();
   return { inspect, dispose };
 }

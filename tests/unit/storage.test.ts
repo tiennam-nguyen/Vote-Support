@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import { campaign } from '../../src/campaign/config';
 import { StateRepository } from '../../src/storage/repository';
 import { memoryStorage } from '../helpers/memory-storage';
 test('first run safe defaults and one logical paired write', async () => {
@@ -32,7 +33,7 @@ test('partial legacy migrates safe fields, discards secrets and config overrides
   const state = await repo.load();
   expect(state.lastConfirmedVoteAt).toBe(1000);
   expect(state.enabled).toBe(false);
-  expect(state.votingIntervalMs).toBeNull();
+  expect(state.votingIntervalMs).toBe(campaign.votingIntervalMs);
   expect(state).not.toHaveProperty('cookie');
 });
 test('malformed state records safe diagnostic and disables', async () => {

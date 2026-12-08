@@ -4,7 +4,8 @@ import {
   detectVoteResult,
   canConfirmFallback,
 } from '../../src/content/success-detector';
-test('success requires new exact signal after intent', () => {
+
+test('success requires new exact modal + voted state after intent', () => {
   expect(
     detectVoteResult(fixture('success'), {
       attempted: true,
@@ -21,27 +22,28 @@ test('success requires new exact signal after intent', () => {
     detectVoteResult(fixture('success'), { attempted: true, hadSuccess: true }),
   ).toBe('unknown');
 });
-test('rejection, count change, missing signal and wrong context never success', () => {
+
+test('rejection popup, count change, missing modal and wrong context never success', () => {
   expect(
     detectVoteResult(fixture('rejected'), {
       attempted: true,
       hadSuccess: false,
     }),
   ).toBe('rejected');
-  for (const name of ['ready', 'wrong-submission', 'changed-dom'])
+  for (const name of ['ready', 'sending', 'wrong-submission', 'changed-dom']) {
     expect(
       detectVoteResult(fixture(name), { attempted: true, hadSuccess: false }),
     ).toBe('unknown');
+  }
   const d = fixture('ready');
-  d.querySelector('main')!.insertAdjacentHTML(
-    'beforeend',
-    '<p data-count="1234">1234</p>',
-  );
+  d.querySelector('.vote_article_count')!.textContent = '1234';
   expect(detectVoteResult(d, { attempted: true, hadSuccess: false })).toBe(
     'unknown',
   );
 });
+
 test('local confirmation only after attempted unknown result in exact context', () => {
+  expect(canConfirmFallback(fixture('sending'), true, 'unknown')).toBe(true);
   expect(canConfirmFallback(fixture('ready'), true, 'unknown')).toBe(true);
   expect(canConfirmFallback(fixture('ready'), false, 'unknown')).toBe(false);
   expect(canConfirmFallback(fixture('rejected'), true, 'rejected')).toBe(false);

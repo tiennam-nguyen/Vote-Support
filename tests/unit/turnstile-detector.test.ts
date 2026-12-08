@@ -2,7 +2,8 @@ import { expect, test } from 'vitest';
 import { fixture } from '../helpers/dom';
 import { detectTurnstile } from '../../src/content/turnstile-detector';
 import { showGuidance } from '../../src/content/overlay';
-test('visible top-level challenge only; iframe internals inaccessible', () => {
+
+test('visible modal Turnstile container only; iframe internals inaccessible', () => {
   const d = fixture('captcha-visible');
   const iframe = d.querySelector('iframe')!;
   Object.defineProperty(iframe, 'contentDocument', {
@@ -18,27 +19,30 @@ test('visible top-level challenge only; iframe internals inaccessible', () => {
   const result = detectTurnstile(d);
   expect(result.present).toBe(true);
   expect(result.visible).toBe(true);
+  expect(result.anchor?.id).toBe('cf-turnstile-token');
   expect(Object.keys(result).sort()).toEqual(['anchor', 'present', 'visible']);
 });
-test('hidden ancestor/container does not require captcha', () => {
+
+test('hidden container or wrong-project modal does not require captcha', () => {
   expect(detectTurnstile(fixture('captcha-hidden')).visible).toBe(false);
   const d = fixture('captcha-visible');
-  d.querySelector('main')!.hidden = true;
+  (d.querySelector('#modal-vote') as HTMLElement).hidden = true;
   expect(detectTurnstile(d).visible).toBe(false);
+  expect(detectTurnstile(fixture('modal-wrong-project')).visible).toBe(false);
 });
-test('guidance is removable and does not intercept anchor', () => {
-  const d = fixture('ready');
-  const anchor = d.querySelector('button')!;
+
+test('guidance is removable, avoids covering controls, and formats modal footer cleanly', () => {
+  const d = fixture('modal-ready');
+  const anchor = d.querySelector<HTMLButtonElement>('#btn-confirm-vote')!;
   const original = anchor.style.outline;
   const guidance = showGuidance('READY_TO_VOTE', anchor);
   expect(anchor.style.outline).not.toBe(original);
-  expect(d.querySelector('[data-vote-assist-overlay]')?.textContent).toContain(
-    'Sẵn sàng',
+  const overlay = d.querySelector<HTMLElement>('[data-vote-assist-overlay]')!;
+  expect(overlay.textContent).toContain('XÁC NHẬN BÌNH CHỌN');
+  expect(overlay.style.pointerEvents).toBe('none');
+  expect(overlay.nextElementSibling?.classList.contains('svthm-modal-footer')).toBe(
+    true,
   );
-  expect(
-    (d.querySelector('[data-vote-assist-overlay]') as HTMLElement).style
-      .pointerEvents,
-  ).toBe('none');
   guidance.remove();
   expect(d.querySelector('[data-vote-assist-overlay]')).toBeNull();
   expect(anchor.style.outline).toBe(original);

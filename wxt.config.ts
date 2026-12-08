@@ -8,4 +8,11 @@ export default defineConfig({
     permissions: ['storage', 'alarms', 'tabs'],
     host_permissions: ['https://sinhvienthehemoi.com/*'],
   },
+  vite: () => ({
+    build: {
+      modulePreload: {
+        polyfill: false,
+      },
+    },
+  }),
 });
