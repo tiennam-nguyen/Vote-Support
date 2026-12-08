@@ -16,7 +16,9 @@
     "typecheck": "wxt prepare && tsc --noEmit",
     "test:unit": "vitest run --passWithNoTests",
     "test:e2e": "playwright test",
-    "check": "pnpm lint && pnpm typecheck && pnpm test:unit && pnpm build && node scripts/audit-manifest.mjs"
+    "check": "pnpm lint && pnpm typecheck && pnpm test:unit && pnpm build && node scripts/audit-manifest.mjs",
+    "release:check": "pnpm lint && pnpm typecheck && pnpm test:unit && pnpm build && node scripts/audit-manifest.mjs && node scripts/audit-network.mjs && pnpm test:e2e",
+    "package:release": "node scripts/package-release.mjs"
   },
   "devDependencies": {
     "wxt": "0.21.5",

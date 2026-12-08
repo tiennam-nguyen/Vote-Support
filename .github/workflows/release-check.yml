@@ -1,0 +1,25 @@
+name: Release Check
+
+on:
+  workflow_dispatch:
+
+jobs:
+  release-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install chromium --with-deps
+      - run: pnpm release:check
+      - run: pnpm run package:release -- --skip-check
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vote-assist-release-bundle
+          path: |
+            release/*.zip
+            release/*.sha256
