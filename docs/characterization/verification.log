@@ -1,0 +1,87 @@
+Snapshot verification — 2026-12-08, Windows, Node 24.13.0, pnpm 11.25.0
+f072903553da936be083095ca1bb45bf00410c44
+
+Algorithm Hash                                                             Path
+--------- ----                                                             ----
+SHA256    DEAEC2968F9760347D3630281D2B7A835F5188B538A1252AFC3D30EE104F675F C:\Users\LOQ\.codex\worktrees\vote-assist\Vo…
+SHA256    09D6B2A1BB01469174DD8947758B010F72BF28E6D296E8B23E3F416097615513 C:\Users\LOQ\.codex\worktrees\vote-assist\Vo…
+
+
+COMMAND: pnpm vitest run tests/unit/target-guard.test.ts tests/unit/page-detector.test.ts tests/unit/turnstile-detector.test.ts tests/unit/success-detector.test.ts
+
+ RUN  v5.1.2 C:/Users/LOQ/.codex/worktrees/vote-assist/Vote-Support
+
+
+ Test Files  4 passed (4)
+      Tests  26 passed (26)
+   Start at  10:49:59
+   Duration  1.13s (environment 93%, tests 3%, import 2%, transform 2%, worker 1%)
+
+EXIT: 0
+COMMAND: pnpm check
+$ pnpm lint && pnpm typecheck && pnpm test:unit && pnpm build && node scripts/audit-manifest.mjs
+$ eslint .
+$ wxt prepare && tsc --noEmit
+
+WXT 0.21.5
+i Generating types...
+√ Finished in 410 ms
+$ vitest run --passWithNoTests
+
+ RUN  v5.1.2 C:/Users/LOQ/.codex/worktrees/vote-assist/Vote-Support
+
+
+ Test Files  17 passed (17)
+      Tests  80 passed (80)
+   Start at  10:50:07
+   Duration  3.48s (environment 93%, import 2%, tests 2%, transform 2%, worker 1%)
+
+Environment  happy-dom was created 17 times · 23.92s total, 93% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+
+$ wxt build
+
+WXT 0.21.5
+i Building chrome-mv3 for production with Vite 8.4.1
+
+⠋ Preparing...
+⠋ [1/3] background
+⠙ [1/3] background
+⠙ [2/3] content
+⠙ [3/3] options, popup
+⠹ [3/3] options, popup
+⠸ [3/3] options, popup
+
+√ Built extension in 374 ms
+  ├─ .output\chrome-mv3\manifest.json                589 B
+  ├─ .output\chrome-mv3\options.html                 1.20 kB
+  ├─ .output\chrome-mv3\popup.html                   1.15 kB
+  ├─ .output\chrome-mv3\background.js                24.96 kB
+  ├─ .output\chrome-mv3\chunks\browser-DKnVyUgM.js   760 B
+  ├─ .output\chrome-mv3\chunks\options-CDwPryXa.js   1.20 kB
+  ├─ .output\chrome-mv3\chunks\popup-CcR-bTeS.js     1.63 kB
+  ├─ .output\chrome-mv3\content-scripts\content.js   12.16 kB
+  ├─ .output\chrome-mv3\assets\options-Dm8NwkqY.css  449 B
+  └─ .output\chrome-mv3\assets\popup-Eby94b2O.css    722 B
+Σ Total size: 44.82 kB
+√ Finished in 670 ms
+PASS manifest: MV3, storage/alarms/tabs, exact target scope
+PASS source interaction boundary
+EXIT: 0
+COMMAND: pnpm test:e2e --grep popup
+$ playwright test "--grep" "popup"
+
+Running 3 tests using 1 worker
+
+(node:26960) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 tests\integration\popup.spec.ts:3:1 › popup disclosure and unknown timing; enable then pause prevents auto-open (2.3s)
+  ok 2 tests\integration\popup.spec.ts:39:1 › popup open action targets exact project and reuses tab (1.5s)
+  ok 3 tests\integration\popup.spec.ts:52:1 › popup options exports local diagnostics without sensitive fields (1.3s)
+
+  3 passed (5.7s)
+EXIT: 0
+Exact dirty characterization input hashes (SHA-256):
+DEAEC2968F9760347D3630281D2B7A835F5188B538A1252AFC3D30EE104F675F  C:\Users\LOQ\.codex\worktrees\vote-assist\Vote-Support\tests\fixtures\production-public.html
+09D6B2A1BB01469174DD8947758B010F72BF28E6D296E8B23E3F416097615513  C:\Users\LOQ\.codex\worktrees\vote-assist\Vote-Support\tests\unit\production-contract.test.ts
