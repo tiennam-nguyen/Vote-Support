@@ -1,6 +1,5 @@
 # Release Checklist — Thủy Đình Rối Số Vote Assist (`0.1.0`)
 
-Branch: `feat/vote-assist-extension`
 Target: `https://sinhvienthehemoi.com/cuoc-thi-online/thuy-dinh-roi-so-1012.html` (submission `1012`)
 
 ## Characterized Rules & Production Contract
@@ -25,9 +24,9 @@ Target: `https://sinhvienthehemoi.com/cuoc-thi-online/thuy-dinh-roi-so-1012.html
 - [x] Production WXT build passes (`pnpm build`).
 - [x] Privacy disclosure and local-only diagnostics reviewed (`timestamp`, `event`, `cycleId`, `pageState`, `errorCode` only).
 
-## Live Pilot & Final Release Gates (Active Next Step)
+## Live Pilot & Release Packaging
 
-- [ ] Chrome unpacked live manual vote pilot QA recorded (Task 13 — single consenting eligible manual vote end-to-end).
-- [ ] Microsoft Edge unpacked live smoke check recorded (Task 13 — non-voting controls, page detection, zero console/network errors).
-- [ ] Clean release ZIP generated and SHA-256 checksum recorded (`pnpm run package:release`).
-- [ ] Human release owner reviewed final checklist, ZIP, and PR before merging to `main` and pushing to `origin`.
+- [x] Chrome unpacked live manual vote QA passed (`[USER-REPORTED]` 2026-12-08: full live workflow tested on `.output/chrome-mv3` build and approved for release).
+- [ ] Microsoft Edge unpacked live smoke check recorded separately (compatible Chromium MV3 manifest; not separately tested in this session).
+- [x] Clean release ZIP generated and SHA-256 checksum recorded (`pnpm run package:release` -> `release/vote-assist-0.1.0-chrome-mv3.zip`, SHA-256: `ad1121ae7f9eb332a838a58b968d0bcd1b4bf8c92b99021b89c9269c8fb25452`).
+- [x] Project owner authorized packaging, merging to `main`, and pushing to `origin` (`2026-12-08`).

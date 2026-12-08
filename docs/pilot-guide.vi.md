@@ -2,7 +2,7 @@
 
 Tiện ích Chrome / Microsoft Edge hỗ trợ theo dõi lịch và dẫn bước bình chọn **thủ công** cho dự án **Thủy Đình Rối Số** (mã `1012`) trên trang chính thức `https://sinhvienthehemoi.com/cuoc-thi-online/thuy-dinh-roi-so-1012.html`.
 
-> **Trạng thái hiện tại:** Đã hoàn tất cài đặt contract theo trang production thật, kiểm thử đơn vị, kiểm thử Playwright toàn luồng trên fixture và kiểm tra manifest/network. Đang ở bước kiểm thử thủ công trực tiếp trên Chrome/Edge (Task 13) trước khi đóng gói ZIP phát hành chính thức.
+> **Trạng thái:** Đã hoàn tất kiểm thử tự động (unit tests, kiểm tra manifest/network, Playwright E2E) và đã kiểm thử thành công trọn luồng bình chọn thật trên Chrome. Sẵn sàng chia sẻ cho bạn bè cài đặt và sử dụng trên trình duyệt máy tính (Chrome / Edge).
 
 ---
 
@@ -17,13 +17,15 @@ Tiện ích Chrome / Microsoft Edge hỗ trợ theo dõi lịch và dẫn bướ
 
 ## Cài đặt trên Chrome hoặc Edge (máy tính)
 
-1. Chuẩn bị thư mục build `.output/chrome-mv3` (do người phụ trách gửi, hoặc tạo bằng `pnpm build` rồi lấy thư mục `.output/chrome-mv3` chứa trực tiếp file `manifest.json`). Giữ nguyên toàn bộ file và thư mục con bên trong.
+1. Chuẩn bị thư mục tiện ích:
+   - Nếu nhận file nén `vote-assist-0.1.0-chrome-mv3.zip`: **giải nén** ra một thư mục cố định (ví dụ `Documents\vote-assist-0.1.0`) sao cho file `manifest.json` nằm trực tiếp bên trong thư mục đó.
+   - Nếu nhận thư mục build `.output/chrome-mv3`: đặt ở vị trí cố định và giữ nguyên toàn bộ file/thư mục con bên trong.
 2. Mở `chrome://extensions` (Chrome) hoặc `edge://extensions` (Microsoft Edge).
 3. Bật **Developer mode / Chế độ dành cho nhà phát triển**.
-4. Chọn **Load unpacked / Tải tiện ích đã giải nén** và trỏ tới thư mục `.output/chrome-mv3`.
-5. Kiểm tra tên **Thủy Đình Rối Số Vote Assist** (phiên bản `0.1.0`) và ghim biểu tượng tiện ích lên thanh công cụ.
+4. Chọn **Load unpacked / Tải tiện ích đã giải nén** và chọn đúng thư mục vừa chuẩn bị (chứa `manifest.json`).
+5. Kiểm tra tên **Thủy Đình Rối Số Vote Assist** (phiên bản `0.1.0`) và ghim biểu tượng tiện ích lên thanh công cụ để dễ theo dõi.
 
-Quyền manifest chỉ gồm `storage`, `alarms`, `tabs` và phạm vi website `https://sinhvienthehemoi.com/*`.
+Quyền manifest chỉ gồm `storage`, `alarms`, `tabs` và phạm vi website `https://sinhvienthehemoi.com/*` (content script chỉ chạy đúng trên trang `thuy-dinh-roi-so-1012.html`). Không dùng trên điện thoại, Firefox, Safari hoặc cửa sổ ẩn danh.
 
 ---
 
@@ -62,5 +64,5 @@ Khi gửi góp ý lỗi, hãy kèm: trình duyệt & hệ điều hành, bước
 ## Tạm dừng, cập nhật và gỡ bỏ
 
 - **Tạm dừng:** Mở popup -> bấm **Tạm dừng** (mọi lịch tự mở và hướng dẫn trên trang sẽ dừng ngay).
-- **Cập nhật bản mới:** Thay nội dung thư mục `.output/chrome-mv3`, rồi bấm nút **Reload / Tải lại** trong `chrome://extensions` hoặc `edge://extensions` và tải lại tab dự án.
-- **Gỡ bỏ:** Chọn **Remove / Xóa** trên trang quản lý tiện ích của trình duyệt.
+- **Cập nhật bản mới:** Giải nén/thay nội dung vào đúng thư mục cũ, rồi bấm nút **Reload / Tải lại** trong `chrome://extensions` hoặc `edge://extensions` và tải lại tab dự án.
+- **Gỡ bỏ:** Chọn **Remove / Xóa** trên trang quản lý tiện ích của trình duyệt. Không xóa thư mục khi tiện ích vẫn đang được bật.

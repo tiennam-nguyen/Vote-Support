@@ -1,8 +1,7 @@
-# Implementation status — Pre-Pilot Release Gate Ready (Task 13 Pending)
+# Implementation status — Live QA Passed, Packaging & Release Ready
 
 Plan: `docs/superpowers/plans/2026-12-08-vote-assist-extension-implementation.md`.
-Base: `976f24f`. Feature worktree: `C:\Users\LOQ\.codex\worktrees\vote-assist\Vote-Support` (`feat/vote-assist-extension`).
-No implementation changes on `main` yet; pending live Chrome/Edge manual pilot QA (Task 13) before final packaging, `main` merge, and push.
+Base: `976f24f`. Feature branch: `feat/vote-assist-extension`.
 
 | Task | Commit | Verification observed |
 | --- | --- | --- |
@@ -18,17 +17,12 @@ No implementation changes on `main` yet; pending live Chrome/Edge manual pilot Q
 | Review repair | `f072903` | 9 regression cases fixed & verified; full unit 80 passed |
 | Blocked snapshot | `25e4084` | recorded public DOM mismatch prior to live eligible characterization |
 | 10 Characterization & contract | `0a78762` | live eligible DOM + `usi.js`/`va.js`/`va.sinhvien.js` characterized; `pnpm check` exit 0 (17 unit files / 89 tests, build, manifest audit) |
-| 11 Full extension E2E | `968d4ed` | hermetic browser-level CDP `Fetch.enable` fixture router; `pnpm build && pnpm test:e2e && pnpm lint` exit 0 (14/14 Playwright tests passed) |
-| 12 Release pipeline & docs | current commit | `scripts/audit-network.mjs`, `scripts/package-release.mjs`, `.github/workflows/release-check.yml`, `docs/release/release-checklist.md`, `README.md`, `docs/pilot-guide.vi.md`; `pnpm release:check` passes cleanly |
-| 13 Chrome/Edge live pilot | active next | Run single consenting manual vote QA on unpacked `.output/chrome-mv3` in Chrome + non-voting check in Edge |
+| 11 Full extension E2E | `968d4ed`, `12d4870` | hermetic browser-level CDP `Fetch.enable` fixture router; `pnpm test:e2e` exit 0 (14/14 Playwright tests passed) |
+| 12 Release pipeline & docs | `9028aee` | `scripts/audit-network.mjs`, `scripts/package-release.mjs`, `.github/workflows/release-check.yml`, `docs/release/release-checklist.md`; `pnpm release:check` exit 0 |
+| 13 Live manual vote QA & release | current commit | `[USER-REPORTED]` Live single-vote workflow passed on unpacked Chrome MV3 build (2026-12-08); Edge smoke check not separately run. `pnpm run package:release` exited 0 (`vote-assist-0.1.0-chrome-mv3.zip`, SHA-256 `ad1121ae7f9eb332a838a58b968d0bcd1b4bf8c92b99021b89c9269c8fb25452`). |
 
 ## Environment & Test Scope
 
 - Environment: Windows, Node `24.13.0`, pnpm `11.25.0`, Playwright Chromium (`channel: 'chromium'`, headless).
 - All Playwright E2E suites intercept HTTP/HTTPS traffic via browser-level CDP `Fetch.enable` with `--host-resolver-rules=MAP * ~NOTFOUND` and `--no-proxy-server`, serving sanitized local fixtures under `tests/fixtures/` so automated tests never touch live voting endpoints.
 - `wxt.config.ts` disables Vite's `modulePreload.polyfill` so no unused `fetch(...)` polyfill appears in `.output/chrome-mv3/chunks/`.
-
-## Remaining before `main` merge and push
-
-1. User runs unpacked `.output/chrome-mv3` in Chrome (single eligible manual vote) and Edge (non-voting smoke check) and confirms observed behavior.
-2. Record Task 13 evidence in `docs/release/release-checklist.md`, run `pnpm run package:release` to produce the verified release ZIP + SHA-256 checksum, merge `feat/vote-assist-extension` to `main`, and push to `origin`.

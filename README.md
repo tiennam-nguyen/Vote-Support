@@ -2,7 +2,7 @@
 
 Local Chromium Manifest V3 extension for desktop Chrome and Microsoft Edge that assists supporters voting for **Thủy Đình Rối Số** (submission `1012`) on [`sinhvienthehemoi.com`](https://sinhvienthehemoi.com/cuoc-thi-online/thuy-dinh-roi-so-1012.html).
 
-> **Current status:** Implementation, production DOM/script characterization, unit tests, manifest/network audits, and fixture-based Playwright E2E checks (Tasks 1–12) are complete on `feat/vote-assist-extension`. **Live Chrome/Edge manual voting QA (Task 13)** is the final active gate before packaging the release ZIP and merging to `main`.
+> **Status:** Ready for supporter use on desktop Chrome (live single-vote workflow confirmed by project owner; automated unit, audit, and fixture-based Playwright E2E checks pass). Note: Microsoft Edge shares the Chromium MV3 manifest (`storage`, `alarms`, `tabs`) and passes unpacked instructions, though a separate live Edge smoke run has not yet been recorded.
 
 ---
 
@@ -18,59 +18,70 @@ This extension is a local workflow assistant, **not** an automated voting bot:
 
 ---
 
+## Quick Start for Supporters (Unpacked Install)
+
+For a full Vietnamese guide, see [docs/pilot-guide.vi.md](docs/pilot-guide.vi.md).
+
+1. Obtain the release extension folder:
+   - Either extract `vote-assist-0.1.0-chrome-mv3.zip` to a permanent folder (for example `Documents\vote-assist-0.1.0`), **or** build from source (`pnpm build`) and use `.output/chrome-mv3`.
+   - Make sure `manifest.json` is directly inside the folder you select, and keep the folder in place while using the extension.
+2. Open `chrome://extensions` in Chrome (or `edge://extensions` in Microsoft Edge).
+3. Turn on **Developer mode**.
+4. Click **Load unpacked** and select that folder.
+5. Pin **Thủy Đình Rối Số Vote Assist** (`0.1.0`) to your browser toolbar.
+
+---
+
 ## How the Assisted Workflow Works
 
-1. Click **Bật hỗ trợ bình chọn** in the extension popup.
-2. When a cycle is due (or when you click **Mở trang**), the extension opens or reuses the exact Thủy Đình Rối Số tab.
-3. Depending on the page state, the extension scrolls to the next needed step without obscuring website controls:
-   - **Logged out:** Shows a banner prompting you to log in normally on the website.
+1. Click the extension icon and click **Bật hỗ trợ bình chọn**.
+2. When eligible (or when you click **Mở trang**), the extension opens or focuses the exact Thủy Đình Rối Số tab.
+3. Depending on the page state, the extension scrolls to the next required step without obscuring website controls:
+   - **Logged out:** Shows a banner reminding you to sign in normally on the website.
    - **Already voted (`ĐÃ BÌNH CHỌN`):** Shows waiting guidance and takes no vote action.
-   - **Stage 1 (`BÌNH CHỌN` ready):** Highlights the visible submission-`1012` **BÌNH CHỌN** button. You click it manually to open the site's confirmation popup (`#modal-vote`).
+   - **Stage 1 (`BÌNH CHỌN` ready):** Highlights the visible submission-`1012` **BÌNH CHỌN** button. Click it manually to open the website's confirmation modal (`#modal-vote`).
    - **Stage 2 (Turnstile visible):** Highlights `#cf-turnstile-token` (`Xác minh tại đây để tiếp tục.`) while **XÁC NHẬN BÌNH CHỌN** is disabled. Complete Turnstile manually.
-   - **Stage 3 (Confirm ready):** Once **XÁC NHẬN BÌNH CHỌN** enables, the extension highlights it. You click **XÁC NHẬN BÌNH CHỌN** manually.
-   - **Result & cooldown:** Observes `ĐANG GỬI...` -> `#modal-vote-success` (`Bình chọn thành công`), persists the local timestamp, sets the toolbar badge to `✓`, and schedules the next reminder (`+24h 5s`, capped at the campaign deadline). If the page stays in an unknown state after a trusted click, a manual fallback confirmation button appears after 3 seconds.
+   - **Stage 3 (Confirm ready):** Once **XÁC NHẬN BÌNH CHỌN** enables, the extension highlights it. Click **XÁC NHẬN BÌNH CHỌN** manually.
+   - **Result & 24h scheduling:** Observes `ĐANG GỬI...` -> `#modal-vote-success` (`Bình chọn thành công`), persists the local timestamp, sets the toolbar badge to `✓`, and schedules the next cycle (`+24h 5s`, capped at `2026-12-17T23:59:00+07:00`). If the site stays in an unknown state for 3 seconds after your trusted click without an error alert, a manual fallback confirmation button (`Trang đã báo bình chọn thành công`) appears.
 
-Toolbar badges: `✓` (confirmed), `24h` (waiting), `!` (active due cycle), `?` (paused or needs manual action), `×` (campaign closed).
+### Toolbar Badges
 
----
-
-## Privacy & Permissions
-
-- **Manifest permissions:** `storage`, `alarms`, `tabs` only.
-- **Host permissions:** `https://sinhvienthehemoi.com/*` (content script runs only on the exact `thuy-dinh-roi-so-1012.html` URL).
-- **No external network traffic:** Source and built bundle audits verify zero `fetch`, `XMLHttpRequest`, `WebSocket`, analytics, or backend endpoints.
-- **Local storage only:** Stores cycle state, timestamps, and a rolling 100-entry diagnostic ring buffer (`timestamp`, `event`, `cycleId`, `pageState`, `errorCode`) in `chrome.storage.local`. Zero usernames, emails, cookies, or CAPTCHA tokens are stored.
+- `✓`: Latest vote confirmed
+- `24h`: Waiting for next eligible time
+- `!`: Due / active voting cycle
+- `?`: Paused or waiting on user action (login, Turnstile, manual check)
+- `×`: Campaign closed
 
 ---
 
-## Install Unpacked Pilot (Chrome / Microsoft Edge)
+## Privacy, Diagnostics, Pause & Removal
 
-For end-user instructions in Vietnamese, see [docs/pilot-guide.vi.md](docs/pilot-guide.vi.md).
-
-1. Build locally (`pnpm build`, see below) or receive the built `.output/chrome-mv3` folder.
-2. Open `chrome://extensions` (Chrome) or `edge://extensions` (Edge).
-3. Enable **Developer mode**.
-4. Click **Load unpacked** and select the `.output/chrome-mv3` directory containing `manifest.json`.
-5. Pin **Thủy Đình Rối Số Vote Assist** (`0.1.0`) from the browser extensions menu.
-
-### Diagnostics, Pause, and Removal
-
-- **Pause:** Open the extension popup and click **Tạm dừng**.
-- **Export or clear diagnostics:** Open **Cài đặt và diagnostics** from the popup -> click **Chuẩn bị xuất diagnostics** -> **Tải diagnostics JSON** (or **Xóa diagnostics**).
+- **Permissions:** `storage`, `alarms`, `tabs` only. Host access is limited to `https://sinhvienthehemoi.com/*` (content script runs only on the exact `thuy-dinh-roi-so-1012.html` URL).
+- **Zero external traffic:** Static source and bundle audits verify no `fetch`, `XMLHttpRequest`, `WebSocket`, analytics, or backend servers.
+- **Local storage only:** Stores schedule timestamps and at most 100 local diagnostic events (`timestamp`, `event`, `cycleId`, `pageState`, `errorCode`) in `chrome.storage.local`.
+- **Pause or toggle auto-open:** Click **Tạm dừng** in the popup, or open **Cài đặt và diagnostics** (`options.html`) to toggle *Tự mở trang khi đến lượt đã xác minh*.
+- **Export / clear diagnostics:** In **Cài đặt và diagnostics**, click **Chuẩn bị xuất diagnostics** -> **Tải diagnostics JSON** (downloads `vote-assist-diagnostics.json`) or **Xóa diagnostics**.
 - **Remove:** Click **Remove** on `chrome://extensions` or `edge://extensions`.
 
 ---
 
-## Development & Release Verification
+## Compatibility Scope
 
-Requires **Node.js 24** (`>=24.0.0`) and **pnpm 11.25.0** (on Windows without `pnpm` on `PATH`, prefix commands with `npx --yes pnpm@11.25.0`).
+- **Supported:** Desktop Chrome and Microsoft Edge (Chromium Manifest V3, Windows / macOS), one browser profile per installation.
+- **Not supported:** Mobile browsers (Android/iOS), Firefox, Safari, Incognito mode, or cross-profile syncing.
+
+---
+
+## Development, Audits, and Packaging
+
+Requires **Node.js 24** (`>=24.0.0`) and **pnpm 11.25.0** (on Windows when `pnpm` is not on `PATH`, run via `npx --yes pnpm@11.25.0`).
 
 ```bash
 pnpm install --frozen-lockfile
-pnpm check          # lint + typecheck + unit tests + production build + manifest audit
-pnpm test:e2e       # Playwright Chromium extension suite against hermetic local fixtures
-pnpm release:check  # lint + typecheck + unit + build + manifest audit + network audit + E2E
-pnpm run package:release  # runs release:check then produces release/vote-assist-<version>-chrome-mv3.zip + .sha256
+pnpm check                # lint + typecheck + unit tests + production build + manifest audit
+pnpm test:e2e             # Playwright Chromium extension tests against hermetic CDP fixtures
+pnpm release:check        # lint + typecheck + unit + build + manifest audit + network audit + E2E
+pnpm run package:release  # runs release:check then writes release/vote-assist-<version>-chrome-mv3.zip + .sha256
 ```
 
-All Playwright tests intercept HTTP/HTTPS traffic via browser-level CDP and serve sanitized local fixtures under `tests/fixtures/`—automated tests never send production votes. See [docs/release/release-checklist.md](docs/release/release-checklist.md) and [docs/characterization/production-page.md](docs/characterization/production-page.md) for gate tracking.
+Automated Playwright tests intercept HTTP/HTTPS traffic via browser-level CDP `Fetch.enable` and serve sanitized fixtures under `tests/fixtures/`—automated tests never send production votes. See [docs/release/release-checklist.md](docs/release/release-checklist.md), [docs/characterization/production-page.md](docs/characterization/production-page.md), and [docs/implementation-status.md](docs/implementation-status.md).
